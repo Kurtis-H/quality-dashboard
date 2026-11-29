@@ -45,16 +45,16 @@ ASSESSMENTS: dict[str, str] = {
 # GitHub's own description always wins, so these can be deleted once set there.
 FALLBACK_DESCRIPTIONS: dict[str, str] = {
     "api-performance-lab": (
-        "FastAPI and Postgres booking API with six switchable performance problems, "
-        "k6 load tests, a regression gate and Pact contract checks"
+        "FastAPI and Postgres booking API with 13 switchable problems, k6 load tests over "
+        "all 16 endpoints, a query-count regression gate, tracing and Pact contract checks"
     ),
     "framework-showdown": (
         "One test plan in Playwright, Cypress, Appium and Maestro, measured over 10 CI runs "
         "each for speed, flakiness and code size"
     ),
     "booking-pentest": (
-        "Penetration test of the booking API and web app: a CVSS-scored report where every "
-        "finding is a test that runs in CI"
+        "Penetration test of the booking API and web app in three rounds: a CVSS-scored "
+        "report where every finding is a test that runs in CI"
     ),
     "mobile-security-lab": (
         "Security assessment of the booking Android app: the release APK is built and scanned "
