@@ -83,7 +83,7 @@ def test_the_kpis_match_the_data(browser: Browser, base_url: str, data: dict) ->
     found = page.get_by_test_id("tile-findings")
     for key in ("fixed", "accepted", "open", "findings"):
         assert found.get_attribute(f"data-{key}") == str(t[key]), key
-    assert f"{t['fixed'] + t['accepted']}/{t['findings']}" in found.inner_text()
+    assert f"{t['fixed']}/{t['findings']}" in found.inner_text()
     assert page.get_by_test_id("tile-open").get_attribute("data-open") == str(t["open"])
     runs = [w for r in data["repos"] for w in r["workflows"]]
     good = sum(
