@@ -142,7 +142,6 @@ def kpi(test_id: str, attrs: str, label: str, value: str, note: str, gauge: str)
 def kpis(data: Data) -> str:
     t = totals(data)
     good_runs, runs = workflow_totals(data)
-    resolved = t["fixed"] + t["accepted"]
     pct = round(100 * t["passing"] / t["repos"]) if t["repos"] else 0
     return (
         '<div class="kpis">'
@@ -168,10 +167,10 @@ def kpis(data: Data) -> str:
                     "tile-findings",
                     f'data-fixed="{t["fixed"]}" data-accepted="{t["accepted"]}" data-open="{t["open"]}" '
                     f'data-findings="{t["findings"]}"',
-                    "Findings resolved",
-                    f"{resolved}/{t['findings']}",
-                    f"{t['fixed']} fixed and retested, {t['accepted']} accepted",
-                    ring(resolved, t["findings"], "good" if resolved == t["findings"] else "bad"),
+                    "Findings fixed and retested",
+                    f"{t['fixed']}/{t['findings']}",
+                    f"{t['accepted']} accepted as lab trade-offs, each with its reason",
+                    ring(t["fixed"], t["findings"], "good" if not t["open"] else "bad"),
                 ),
                 kpi(
                     "tile-open",
@@ -242,7 +241,7 @@ def charts(data: Data) -> str:
         f"{stacked_bars(by_assessment, 'chart-assessment')}{legend()}</section>"
         '<section class="panel" aria-labelledby="by-severity"><header class="panel-head">'
         '<h2 id="by-severity">Findings by severity</h2>'
-        "<p>Rated with CVSS 3.1 or by the assessment</p></header>"
+        "<p>From the CVSS 3.1 score where a finding has one, otherwise the assessment's own rating</p></header>"
         f"{stacked_bars(by_severity, 'chart-severity')}{legend()}</section>"
         "</div>"
     )
@@ -271,8 +270,26 @@ def repos_panel(data: Data) -> str:
     return (
         '<section class="panel" aria-labelledby="repos"><header class="panel-head">'
         '<h2 id="repos">Repositories</h2>'
-        "<p>Latest completed run of each workflow on main. One failing workflow marks the repo failing.</p>"
+        "<p>Each link under a repo is one of its GitHub Actions workflows (tests, scans, builds, screenshots) and opens that workflow's latest run on main. One failing workflow marks the repo failing.</p>"
         f'</header><ul class="repos" role="list">{"".join(cards)}</ul></section>'
+    )
+
+
+def accepted_note(data: Data) -> str:
+    """Name the accepted High and Critical findings up front, so a skim can't miss them."""
+    serious = [
+        f["id"]
+        for a in data["assessments"]
+        for f in a["findings"]
+        if f["status"] == "accepted" and f["severity"] in ("High", "Critical")
+    ]
+    if not serious:
+        return ""
+    ids = ", ".join(escape(i) for i in serious)
+    return (
+        f'<p class="accepted-note" data-testid="accepted-serious">Accepted at High severity: {ids}. '
+        "These are trade-offs that hold only inside the lab; the reason and what a real "
+        "deployment must do are in the last column.</p>"
     )
 
 
@@ -308,7 +325,7 @@ def findings_panel(data: Data, owner: str) -> str:
         '<section class="panel" aria-labelledby="findings"><header class="panel-head">'
         '<h2 id="findings">Assessment findings</h2>'
         "<p>Read from each assessment's findings register, the same file its tests check in CI.</p>"
-        f"</header>{''.join(blocks)}</section>"
+        f"{accepted_note(data)}</header>{''.join(blocks)}</section>"
     )
 
 

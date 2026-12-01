@@ -320,3 +320,11 @@ footer p { max-width: 90ch; }
 .w-99 { width: 99%; }
 .w-100 { width: 100%; }
 
+
+/* Accepted High-severity findings, named under the findings heading. */
+.accepted-note {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-left: 3px solid currentColor;
+  font-size: 14px;
+}

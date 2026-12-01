@@ -110,3 +110,26 @@ def test_every_bar_width_class_exists() -> None:
 
     css = (STATIC / "style.css").read_text()
     assert all(f".w-{i} {{ width: {i}%; }}" in css for i in range(101))
+
+
+def test_accepted_high_findings_are_named_up_front(data: dict) -> None:
+    from dashboard.render import accepted_note
+
+    for a in data["assessments"]:
+        for f in a["findings"]:
+            f["status"] = "fixed"
+    assert accepted_note(data) == ""
+    first = data["assessments"][0]["findings"][0]
+    first.update(status="accepted", severity="High")
+    note = accepted_note(data)
+    assert f"Accepted at High severity: {first['id']}." in note
+
+
+def test_findings_tile_counts_only_fixed_as_done(data: dict) -> None:
+    from dashboard.collect import totals
+    from dashboard.render import kpis
+
+    t = totals(data)
+    html = kpis(data)
+    assert "Findings fixed and retested" in html
+    assert f">{t['fixed']}/{t['findings']}<" in html
