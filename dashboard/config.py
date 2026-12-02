@@ -10,6 +10,7 @@ GROUPS: dict[str, list[str]] = {
         "api-performance-lab",
         "booking-web",
         "booking-mobile",
+        "booking-rn",
         "platform-probe",
         "locator-lens",
         "framework-showdown",
