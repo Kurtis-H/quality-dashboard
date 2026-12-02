@@ -16,7 +16,10 @@ GROUPS: dict[str, list[str]] = {
         "booking-pentest",
         "mobile-security-lab",
         "resilience-lab",
+        "booking-bdd",
+        "load-tool-showdown",
     ],
+    "Video QA": ["video-qa-lab"],
     "Test frameworks and tooling": ["qa-reference-framework", "bug-hunt-lab", "flaky-hunter"],
     "Security testing": [
         "supply-chain-lab",
@@ -69,8 +72,8 @@ FALLBACK_DESCRIPTIONS: dict[str, str] = {
         "to reject tampered images"
     ),
     "security-practice-lab": (
-        "Automated OWASP Juice Shop attacks, Atheris fuzzing, and a test runner built "
-        "from scratch and checked with mutation testing"
+        "Automated OWASP Juice Shop attacks, Atheris fuzzing, custom Semgrep rules, Nuclei "
+        "templates proven on vulnerable and fixed builds, and a test runner built from scratch"
     ),
     "qa-agent-skills": (
         "QA know-how packaged as skills for AI coding agents, with a harness that measures "
