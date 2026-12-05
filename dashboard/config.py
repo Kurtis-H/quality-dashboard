@@ -22,7 +22,7 @@ GROUPS: dict[str, list[str]] = {
         "venue-service",
         "order-events",
     ],
-    "Video QA": ["video-qa-lab"],
+    "Video QA": ["film-room-dotnet", "video-qa-lab"],
     "Test frameworks and tooling": ["qa-reference-framework", "bug-hunt-lab", "flaky-hunter"],
     "Security testing": [
         "supply-chain-lab",
@@ -51,6 +51,10 @@ ASSESSMENTS: dict[str, str] = {
 # One-line descriptions, used only while a repo's GitHub "About" box is empty.
 # GitHub's own description always wins, so these can be deleted once set there.
 FALLBACK_DESCRIPTIONS: dict[str, str] = {
+    "film-room-dotnet": (
+        "C# film room API for sports video: frame-exact clips and highlight reels checked frame by "
+        "frame, Playwright for .NET, Pact, k6, a play-tagging eval gate and AI testing skills"
+    ),
     "api-performance-lab": (
         "FastAPI and Postgres booking API with sign-in, card checkout, a support chatbot and 16 "
         "switchable problems, k6 load tests over all 17 endpoints, query-count and query-plan gates "
