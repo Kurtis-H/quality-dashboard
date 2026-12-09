@@ -99,9 +99,13 @@ def summary(data: Data) -> str:
         else f"{t['passing']} of {t['repos']} repos pass CI ({ci_note(data)})"
     )
     still_open = "none are open" if not t["open"] else f"{t['open']} still open"
+    flaky = ""
+    if t["flaky_watched"]:
+        found = "none flaky" if not t["flaky_tests"] else f"{t['flaky_tests']} flaky tests found"
+        flaky = f" flaky-hunter watches the test runs of {t['flaky_watched']} repos: {found}."
     return (
         f"{ci}. {t['fixed']} of {t['findings']} findings are fixed and retested, "
-        f"{t['accepted']} accepted with a reason, and {still_open}."
+        f"{t['accepted']} accepted with a reason, and {still_open}.{flaky}"
     )
 
 
@@ -250,6 +254,19 @@ def charts(data: Data) -> str:
 # Repositories and findings -------------------------------------------------
 
 
+def flaky_line(r: dict) -> str:
+    """flaky-hunter's latest count for a repo that runs it; nothing for one that doesn't."""
+    f = r.get("flaky")
+    if not f:
+        return ""
+    words = (
+        "no flaky tests" if f["flaky"] == 0 else f"{f['flaky']} flaky test{'s' if f['flaky'] != 1 else ''}"
+    )
+    text = f"flaky-hunter: {words} of {f['tests']}, over the last {f['runs']} runs"
+    tone = "ok" if f["flaky"] == 0 else "warn"
+    return f'<p class="repo-flaky {tone}" data-flaky="{int(f["flaky"])}">{link(f["url"], text)}</p>'
+
+
 def repos_panel(data: Data) -> str:
     cards = []
     for r in data["repos"]:
@@ -264,6 +281,7 @@ def repos_panel(data: Data) -> str:
             f'<span class="pill {kind}">{icon(kind)}{escape(label)}</span></div>'
             f'<p class="repo-group">{escape(r["group"])}</p>'
             f'<p class="repo-desc">{escape(r["description"])}</p>'
+            f"{flaky_line(r)}"
             f'<div class="repo-foot"><ul class="wfs" aria-label="Workflows">{dots}</ul>'
             f'<span class="repo-push">Pushed {when(r["pushed_at"])}</span></div></li>'
         )

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import os
+import re
 import time
 from dataclasses import dataclass
 from typing import Any
@@ -42,6 +43,7 @@ class Run:
     conclusion: str | None  # success | failure | cancelled | skipped | ...
     url: str
     updated_at: str
+    head_sha: str = ""
 
 
 def client(token: str | None = None, transport: httpx.BaseTransport | None = None) -> httpx.Client:
@@ -98,9 +100,36 @@ def latest_runs(gh: httpx.Client, owner: str, repo: str, branch: str) -> list[Ru
                 conclusion=run.get("conclusion"),
                 url=run["html_url"],
                 updated_at=run["updated_at"],
+                head_sha=run.get("head_sha", ""),
             )
         )
     return runs
+
+
+FLAKY_NOTICE = re.compile(r"^(\d+) flaky of (\d+) tests over (\d+) runs$")
+
+
+def flaky_notice(gh: httpx.Client, owner: str, repo: str, sha: str) -> dict[str, Any] | None:
+    """What flaky-hunter last reported for a commit, from the notice it leaves on a check run.
+
+    flaky-hunter's Action writes one annotation titled "flaky-hunter", e.g.
+    "2 flaky of 118 tests over 30 runs". Only check runs with annotations are opened.
+    With several (a test matrix), the one with the most flaky tests is shown.
+    """
+    if not sha:
+        return None
+    r = get(gh, f"/repos/{owner}/{repo}/commits/{sha}/check-runs", params={"per_page": 100})
+    found = []
+    for cr in r.json().get("check_runs", []):
+        if not (cr.get("output") or {}).get("annotations_count"):
+            continue
+        notes = get(gh, f"/repos/{owner}/{repo}/check-runs/{cr['id']}/annotations").json()
+        for a in notes:
+            m = FLAKY_NOTICE.match((a.get("message") or "").strip())
+            if a.get("title") == "flaky-hunter" and m:
+                flaky, tests, runs = (int(g) for g in m.groups())
+                found.append({"flaky": flaky, "tests": tests, "runs": runs, "url": cr["html_url"]})
+    return max(found, key=lambda f: (f["flaky"], f["runs"])) if found else None
 
 
 def file_text(gh: httpx.Client, owner: str, repo: str, path: str) -> str:
