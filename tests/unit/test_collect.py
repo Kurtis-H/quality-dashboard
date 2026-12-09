@@ -75,9 +75,31 @@ def fake_github(request: httpx.Request) -> httpx.Response:
                         "conclusion": conclusion,
                         "html_url": f"https://github.com/Kurtis-H/{repo}/actions/runs/9",
                         "updated_at": "2026-11-27T12:00:00Z",
+                        "head_sha": f"sha-{repo}",
                     }
                 ]
             },
+        )
+    if "/commits/" in path and path.endswith("/check-runs"):
+        assert parts[-2] == f"sha-{repo}", "should ask about the newest run's commit"
+        base = f"https://github.com/Kurtis-H/{repo}/runs"
+        runs = [{"id": 1, "html_url": f"{base}/1", "output": {"annotations_count": 0}}]
+        if repo in ("flaky-hunter", "order-events"):
+            runs.append({"id": 2, "html_url": f"{base}/2", "output": {"annotations_count": 2}})
+        return httpx.Response(200, json={"check_runs": runs})
+    if path.endswith("/annotations"):
+        assert parts[-2] == "2", "should open only check runs that have annotations"
+        msg = (
+            "2 flaky of 52 tests over 30 runs"
+            if repo == "flaky-hunter"
+            else "0 flaky of 26 tests over 4 runs"
+        )
+        return httpx.Response(
+            200,
+            json=[
+                {"title": "Some other tool", "message": "9 flaky of 9 tests over 9 runs"},
+                {"title": "flaky-hunter", "message": msg},
+            ],
         )
     if path.endswith("/contents/findings.py"):
         return httpx.Response(
@@ -132,6 +154,8 @@ def test_totals(data: dict) -> None:
         "fixed": 3,
         "accepted": 0,
         "open": 0,
+        "flaky_watched": 2,
+        "flaky_tests": 2,
     }
 
 
@@ -190,3 +214,17 @@ def test_an_empty_github_description_falls_back_and_a_real_one_wins(data: dict) 
 def test_fallbacks_only_name_repos_the_dashboard_covers() -> None:
     covered = {name for names in config.GROUPS.values() for name in names}
     assert set(config.FALLBACK_DESCRIPTIONS) <= covered
+
+
+def test_reads_flaky_hunters_notice_where_a_repo_runs_it(data: dict) -> None:
+    by_name = {r["name"]: r for r in data["repos"]}
+    assert by_name["flaky-hunter"]["flaky"] == {
+        "flaky": 2,
+        "tests": 52,
+        "runs": 30,
+        "url": "https://github.com/Kurtis-H/flaky-hunter/runs/2",
+    }
+    assert by_name["order-events"]["flaky"]["flaky"] == 0
+    assert by_name["venue-service"]["flaky"] is None  # doesn't run it: nothing shown, not "0"
+    t = totals(data)
+    assert (t["flaky_watched"], t["flaky_tests"]) == (2, 2)

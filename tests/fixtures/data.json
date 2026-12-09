@@ -24,7 +24,13 @@
           "url": "https://github.com/Kurtis-H/api-performance-lab/actions/runs/46043551118",
           "updated_at": "2026-11-27T17:41:04Z"
         }
-      ]
+      ],
+      "flaky": {
+        "flaky": 2,
+        "tests": 52,
+        "runs": 30,
+        "url": "https://github.com/Kurtis-H/api-performance-lab/runs/2"
+      }
     },
     {
       "name": "booking-web",
@@ -49,7 +55,13 @@
           "url": "https://github.com/Kurtis-H/booking-web/actions/runs/46043560754",
           "updated_at": "2026-11-27T17:40:43Z"
         }
-      ]
+      ],
+      "flaky": {
+        "flaky": 0,
+        "tests": 26,
+        "runs": 4,
+        "url": "https://github.com/Kurtis-H/booking-web/runs/2"
+      }
     },
     {
       "name": "bug-hunt-lab",
@@ -74,7 +86,8 @@
           "url": "https://github.com/Kurtis-H/bug-hunt-lab/actions/runs/46024555741",
           "updated_at": "2026-11-27T15:24:51Z"
         }
-      ]
+      ],
+      "flaky": null
     },
     {
       "name": "quality-dashboard",
@@ -84,7 +97,8 @@
       "pushed_at": "2026-11-27T18:02:41Z",
       "default_branch": "main",
       "status": "no runs",
-      "workflows": []
+      "workflows": [],
+      "flaky": null
     }
   ],
   "assessments": [

@@ -86,6 +86,8 @@ def test_summary_reads_as_plain_sentences(data: dict) -> None:
     for a in data["assessments"]:
         for f in a["findings"]:
             f["status"] = "fixed"
+    for r in data["repos"]:
+        r["flaky"] = None  # flaky-hunter's sentence is tested on its own
     text = summary(data)
     assert text.startswith(f"All {len(data['repos'])} repos pass CI.")
     assert text.endswith("0 accepted with a reason, and none are open.")
@@ -133,3 +135,13 @@ def test_findings_tile_counts_only_fixed_as_done(data: dict) -> None:
     html = kpis(data)
     assert "Findings fixed and retested" in html
     assert f">{t['fixed']}/{t['findings']}<" in html
+
+
+def test_a_repo_card_shows_flaky_hunters_count_only_where_it_runs(data: dict) -> None:
+    from dashboard.render import page
+
+    html = page(data, "Kurtis-H")
+    assert 'data-flaky="2"' in html and "flaky-hunter: 2 flaky tests of 52, over the last 30 runs" in html
+    assert "flaky-hunter: no flaky tests of 26, over the last 4 runs" in html
+    assert html.count('class="repo-flaky') == 2
+    assert "flaky-hunter watches the test runs of 2 repos: 2 flaky tests found." in html
