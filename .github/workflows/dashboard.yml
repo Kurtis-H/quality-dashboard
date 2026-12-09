@@ -56,9 +56,12 @@ jobs:
         # bash -eo pipefail: without it, a failed collect piped into tee passes.
         shell: bash
         run: python -m dashboard build --out _site | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: The page matches its data, in a real browser
+      - name: axe-core for the accessibility test (pinned)
+        run: npm install --prefix "$RUNNER_TEMP/axe" --no-audit --no-fund axe-core@4.11.4
+      - name: The page matches its data, and has no accessibility violations, in a real browser
         env:
           SITE: _site
+          AXE_SCRIPT: ${{ runner.temp }}/axe/node_modules/axe-core/axe.min.js
         run: python -m pytest -v -p no:cacheprovider tests/e2e
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
