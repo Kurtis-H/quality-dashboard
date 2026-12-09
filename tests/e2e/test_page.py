@@ -196,3 +196,31 @@ def test_structure_is_accessible(browser: Browser, base_url: str) -> None:
         assert track.get_attribute("role") == "img" and track.get_attribute("aria-label")
     assert page.locator("svg.icon:not([aria-hidden='true'])").count() == 0
     page.close()
+
+
+AXE = os.environ.get("AXE_SCRIPT", "")
+
+
+@pytest.mark.skipif(not AXE, reason="set AXE_SCRIPT to axe-core's axe.min.js (CI installs it)")
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("width", [1280, 390])
+def test_no_accessibility_violations(browser: Browser, base_url: str, scheme: str, width: int) -> None:
+    """axe-core's WCAG 2.2 A and AA rules, in both colour schemes, wide and narrow.
+
+    The page's policy allows no script, so this one test lifts it to load axe; the
+    page itself still runs none (test_loads_cleanly_and_only_from_itself).
+    """
+    page = browser.new_page(color_scheme=scheme, bypass_csp=True, viewport={"width": width, "height": 900})
+    page.goto(base_url + "/")
+    page.add_script_tag(path=AXE)
+    result = page.evaluate(
+        "() => axe.run(document, {runOnly: {type: 'tag', "
+        "values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']}})"
+    )
+    problems = [
+        f"{v['id']} ({v['impact']}): {v['help']} - {n['target']}"
+        for v in result["violations"]
+        for n in v["nodes"][:3]
+    ]
+    page.close()
+    assert not problems, "\n".join(problems)
