@@ -254,7 +254,7 @@ def charts(data: Data) -> str:
 # Repositories and findings -------------------------------------------------
 
 
-def flaky_line(r: dict) -> str:
+def flaky_line(r: dict[str, Any]) -> str:
     """flaky-hunter's latest count for a repo that runs it; nothing for one that doesn't."""
     f = r.get("flaky")
     if not f:
