@@ -83,14 +83,12 @@ def latest_runs(gh: httpx.Client, owner: str, repo: str, branch: str) -> list[Ru
         rr = get(
             gh,
             f"/repos/{owner}/{repo}/actions/workflows/{wf['id']}/runs",
-            params={
-                "branch": branch,
-                "status": "completed",
-                "per_page": 1,
-                "exclude_pull_requests": "true",
-            },
+            # No status=completed filter: GitHub's filtered list can lag by days (it
+            # left out locator-lens's newest completed run on 12/10), so take the
+            # newest runs and pick the first completed one here.
+            params={"branch": branch, "per_page": 10, "exclude_pull_requests": "true"},
         )
-        found = rr.json()["workflow_runs"]
+        found = [run for run in rr.json()["workflow_runs"] if run.get("status") == "completed"]
         if not found:
             continue
         run = found[0]
