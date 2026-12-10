@@ -155,7 +155,7 @@ def test_a_repo_card_lists_the_results_its_jobs_reported(data: dict) -> None:
         '<a href="https://github.com/Kurtis-H/api-performance-lab/runs/13">'
         "88% (183 of 208 mutants killed)</a>" in html
     )
-    assert "reported 4 results." in html
+    assert "reported 6 results." in html
 
 
 def test_results_are_escaped_and_link_only_to_github(data: dict) -> None:

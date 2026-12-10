@@ -201,7 +201,11 @@ def results(spec: str) -> tuple[list[tuple[str, str]], list[str]]:
         if not line or line.startswith("#"):
             continue
         kind, _, rest = line.partition(" ")
-        label, sep, what = rest.partition(":")
+        # The label ends at the first colon followed by a space (or at a final colon),
+        # so a label may hold a colon of its own, like "Unit tests (node:test)".
+        label, sep, what = rest.partition(": ")
+        if not sep and rest.rstrip().endswith(":"):
+            label, sep, what = rest.rstrip()[:-1], ":", ""
         label, what = label.strip(), what.strip()
         if not sep or not label or (not what and kind != "text"):
             raise ValueError(f"expected '<kind> <label>: <what>', got {line!r}")
