@@ -88,7 +88,13 @@ def latest_runs(gh: httpx.Client, owner: str, repo: str, branch: str) -> list[Ru
             # newest runs and pick the first completed one here.
             params={"branch": branch, "per_page": 10, "exclude_pull_requests": "true"},
         )
-        found = [run for run in rr.json()["workflow_runs"] if run.get("status") == "completed"]
+        # A cancelled run was replaced (a newer run in the same concurrency group, or a
+        # newer push): it says nothing about the code, so the result is the run before it.
+        found = [
+            run
+            for run in rr.json()["workflow_runs"]
+            if run.get("status") == "completed" and run.get("conclusion") != "cancelled"
+        ]
         if not found:
             continue
         run = found[0]

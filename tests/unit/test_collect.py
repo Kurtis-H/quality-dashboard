@@ -83,6 +83,16 @@ def fake_github(request: httpx.Request) -> httpx.Response:
                         "head_sha": "sha-still-running",
                         "check_suite_id": 78,
                     },
+                    # Cancelled because a newer run replaced it in the queue (a workflow
+                    # with a concurrency group, like booking-web's demo): not a result.
+                    {
+                        "status": "completed",
+                        "conclusion": "cancelled",
+                        "html_url": f"https://github.com/Kurtis-H/{repo}/actions/runs/11",
+                        "updated_at": "2026-11-28T11:00:00Z",
+                        "head_sha": "sha-cancelled",
+                        "check_suite_id": 79,
+                    },
                     {
                         "status": "completed",
                         "conclusion": conclusion,
