@@ -9,7 +9,16 @@ from typing import Any
 import httpx
 
 from dashboard import config
-from dashboard.github import Run, file_text, flaky_notice, latest_runs, repo_info
+from dashboard.github import (
+    Run,
+    check_runs,
+    file_text,
+    flaky_notice,
+    jobs_of,
+    latest_runs,
+    repo_info,
+    result_notices,
+)
 from dashboard.registers import parse_register
 
 # How a repo's CI reads, from its workflows' latest runs on the default branch.
@@ -36,16 +45,23 @@ def collect(gh: httpx.Client, now: datetime | None = None) -> dict[str, Any]:
             if not info["description"]:
                 info["description"] = config.FALLBACK_DESCRIPTIONS.get(name, "")
             runs = latest_runs(gh, config.OWNER, name, info["default_branch"])
-            newest = max(runs, key=lambda r: r.updated_at, default=None)
-            flaky = flaky_notice(gh, config.OWNER, name, newest.head_sha) if newest else None
+            # The jobs of each workflow's latest run, newest run first.
+            latest = sorted(runs, key=lambda r: r.updated_at, reverse=True)
+            suites = {r.check_suite_id for r in latest}
+            checks = [
+                cr
+                for sha in dict.fromkeys(r.head_sha for r in latest)
+                for cr in check_runs(gh, config.OWNER, name, sha, suites)
+            ]
             repos.append(
                 {
                     "name": name,
                     "group": group,
                     **info,
                     "status": rollup(runs),
-                    "workflows": [asdict(r) for r in runs],
-                    "flaky": flaky,
+                    "workflows": [{**asdict(r), "jobs": jobs_of(r, checks)} for r in runs],
+                    "flaky": flaky_notice(checks),
+                    "results": result_notices(checks),
                 }
             )
     assessments = []
@@ -70,6 +86,7 @@ def collect(gh: httpx.Client, now: datetime | None = None) -> dict[str, Any]:
 def totals(data: dict[str, Any]) -> dict[str, int]:
     """The headline numbers. The page and its tests both use this."""
     findings = [f for a in data["assessments"] for f in a["findings"]]
+    jobs = [j for r in data["repos"] for w in r["workflows"] for j in w.get("jobs") or []]
     return {
         "repos": len(data["repos"]),
         "passing": sum(r["status"] == PASSING for r in data["repos"]),
@@ -80,4 +97,7 @@ def totals(data: dict[str, Any]) -> dict[str, int]:
         "open": sum(f["status"] == "open" for f in findings),
         "flaky_watched": sum(bool(r.get("flaky")) for r in data["repos"]),
         "flaky_tests": sum((r.get("flaky") or {}).get("flaky", 0) for r in data["repos"]),
+        "jobs": len(jobs),
+        "jobs_passing": sum(j["status"] == "completed" and j["conclusion"] in GOOD for j in jobs),
+        "results": sum(len(r.get("results") or []) for r in data["repos"]),
     }

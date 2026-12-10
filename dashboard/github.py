@@ -44,6 +44,7 @@ class Run:
     url: str
     updated_at: str
     head_sha: str = ""
+    check_suite_id: int = 0
 
 
 def client(token: str | None = None, transport: httpx.BaseTransport | None = None) -> httpx.Client:
@@ -101,35 +102,92 @@ def latest_runs(gh: httpx.Client, owner: str, repo: str, branch: str) -> list[Ru
                 url=run["html_url"],
                 updated_at=run["updated_at"],
                 head_sha=run.get("head_sha", ""),
+                check_suite_id=run.get("check_suite_id") or 0,
             )
         )
     return runs
 
 
 FLAKY_NOTICE = re.compile(r"^(\d+) flaky of (\d+) tests over (\d+) runs$")
+RESULT_TITLE = "result"  # what report/report.py titles its notices
 
 
-def flaky_notice(gh: httpx.Client, owner: str, repo: str, sha: str) -> dict[str, Any] | None:
-    """What flaky-hunter last reported for a commit, from the notice it leaves on a check run.
+def check_runs(gh: httpx.Client, owner: str, repo: str, sha: str, suites: set[int]) -> list[dict[str, Any]]:
+    """The check runs (one per job) on a commit that belong to `suites`, with their notices.
 
-    flaky-hunter's Action writes one annotation titled "flaky-hunter", e.g.
-    "2 flaky of 118 tests over 30 runs". Only check runs with annotations are opened.
-    With several (a test matrix), the one with the most flaky tests is shown.
+    A commit also carries other workflow runs' jobs, such as an older run of a workflow
+    that has run again since; only the given check suites (each workflow's latest run)
+    are kept. Annotations are fetched only for kept check runs that have some.
     """
     if not sha:
-        return None
+        return []
     r = get(gh, f"/repos/{owner}/{repo}/commits/{sha}/check-runs", params={"per_page": 100})
     found = []
     for cr in r.json().get("check_runs", []):
-        if not (cr.get("output") or {}).get("annotations_count"):
+        if (cr.get("check_suite") or {}).get("id") not in suites:
             continue
-        notes = get(gh, f"/repos/{owner}/{repo}/check-runs/{cr['id']}/annotations").json()
-        for a in notes:
-            m = FLAKY_NOTICE.match((a.get("message") or "").strip())
-            if a.get("title") == "flaky-hunter" and m:
-                flaky, tests, runs = (int(g) for g in m.groups())
-                found.append({"flaky": flaky, "tests": tests, "runs": runs, "url": cr["html_url"]})
+        notes: list[dict[str, Any]] = []
+        if (cr.get("output") or {}).get("annotations_count"):
+            notes = get(gh, f"/repos/{owner}/{repo}/check-runs/{cr['id']}/annotations").json()
+        found.append(
+            {
+                "name": cr.get("name") or "",
+                "status": cr.get("status") or "completed",
+                "conclusion": cr.get("conclusion"),
+                "url": cr["html_url"],
+                "suite": (cr.get("check_suite") or {}).get("id") or 0,
+                "annotations": [
+                    {"title": a.get("title") or "", "message": (a.get("message") or "").strip()}
+                    for a in notes
+                ],
+            }
+        )
+    return found
+
+
+def flaky_notice(runs: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """What flaky-hunter last reported, from the notice it leaves on a check run.
+
+    flaky-hunter's Action writes one annotation titled "flaky-hunter", e.g.
+    "2 flaky of 118 tests over 30 runs". With several (a test matrix), the one
+    with the most flaky tests is shown.
+    """
+    found = []
+    for cr in runs:
+        for a in cr["annotations"]:
+            m = FLAKY_NOTICE.match(a["message"])
+            if a["title"] == "flaky-hunter" and m:
+                flaky, tests, n = (int(g) for g in m.groups())
+                found.append({"flaky": flaky, "tests": tests, "runs": n, "url": cr["url"]})
     return max(found, key=lambda f: (f["flaky"], f["runs"])) if found else None
+
+
+def result_notices(runs: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """The "result" notices the repo's jobs left (see report/report.py), in job order.
+
+    Each is "<label>: <value>". A label reported twice (a test matrix) keeps the first.
+    """
+    seen: set[str] = set()
+    found = []
+    for cr in runs:
+        for a in cr["annotations"]:
+            label, sep, value = a["message"].partition(": ")
+            if a["title"] != RESULT_TITLE or not sep or not label or not value or label in seen:
+                continue
+            seen.add(label)
+            found.append({"label": label, "value": value, "url": cr["url"]})
+    return found
+
+
+def jobs_of(run: Run, runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The jobs of one workflow run: the check runs in its check suite."""
+    if not run.check_suite_id:
+        return []
+    return [
+        {"name": cr["name"], "status": cr["status"], "conclusion": cr["conclusion"], "url": cr["url"]}
+        for cr in runs
+        if cr["suite"] == run.check_suite_id
+    ]
 
 
 def file_text(gh: httpx.Client, owner: str, repo: str, path: str) -> str:

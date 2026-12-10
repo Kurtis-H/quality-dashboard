@@ -145,3 +145,49 @@ def test_a_repo_card_shows_flaky_hunters_count_only_where_it_runs(data: dict) ->
     assert "flaky-hunter: no flaky tests of 26, over the last 4 runs" in html
     assert html.count('class="repo-flaky') == 2
     assert "flaky-hunter watches the test runs of 2 repos: 2 flaky tests found." in html
+
+
+def test_a_repo_card_lists_the_results_its_jobs_reported(data: dict) -> None:
+    html = page(data, "Kurtis-H")
+    assert html.count('class="repo-results"') == 2  # only repos that report any
+    assert (
+        '<span class="res-label">Mutation score</span><span class="res-value">'
+        '<a href="https://github.com/Kurtis-H/api-performance-lab/runs/13">'
+        "88% (183 of 208 mutants killed)</a>" in html
+    )
+    assert "reported 4 results." in html
+
+
+def test_results_are_escaped_and_link_only_to_github(data: dict) -> None:
+    data["repos"][0]["results"] = [
+        {"label": "<b>x</b>", "value": "<img src=x onerror=alert(1)>", "url": "https://evil.example/r"}
+    ]
+    html = page(data, "Kurtis-H")
+    assert "<b>x</b>" not in html and "<img" not in html and "evil.example" not in html
+    assert "&lt;b&gt;x&lt;/b&gt;" in html
+
+
+def test_a_failing_repo_names_the_jobs_that_failed(data: dict) -> None:
+    html = page(data, "Kurtis-H")
+    assert (
+        '<p class="repo-jobs bad" data-failing-jobs="1">Failing: '
+        '<a href="https://github.com/Kurtis-H/bug-hunt-lab/runs/22">End-to-end tests</a></p>' in html
+    )
+    assert html.count('class="repo-jobs') == 1
+
+
+def test_a_workflow_with_several_jobs_shows_how_many_passed(data: dict) -> None:
+    html = page(data, "Kurtis-H")
+    assert ">CI · 3/3 jobs</a>" in html
+    assert ">CI · 1/2 jobs</a>" in html  # bug-hunt-lab
+    assert "Their latest runs on main passed 4 of 5 jobs" in html
+
+
+def test_a_page_with_no_job_data_reads_as_before(data: dict) -> None:
+    for r in data["repos"]:
+        r.pop("results", None)
+        for w in r["workflows"]:
+            w.pop("jobs", None)
+    html = page(data, "Kurtis-H")
+    assert 'class="repo-results"' not in html and " jobs</a>" not in html
+    assert "Their latest runs" not in html

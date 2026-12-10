@@ -106,6 +106,31 @@ def test_every_repo_has_a_card_with_its_status(browser: Browser, base_url: str, 
     page.close()
 
 
+def test_each_card_shows_the_results_its_jobs_reported(browser: Browser, base_url: str, data: dict) -> None:
+    page, _, _ = open_page(browser, base_url)
+    for repo in data["repos"]:
+        card = page.locator(f'[data-tile="{repo["name"]}"]')
+        results = repo.get("results") or []
+        assert card.locator("[data-result]").count() == len(results)
+        for r in results:
+            row = card.locator(f'[data-result="{r["label"]}"]')
+            assert row.locator(".res-label").inner_text() == r["label"]
+            assert row.locator(".res-value").inner_text() == r["value"]
+            assert row.locator("a").get_attribute("href") == r["url"]
+        bad = [
+            j["name"]
+            for w in repo["workflows"]
+            for j in w.get("jobs") or []
+            if j["status"] == "completed" and j["conclusion"] not in ("success", "skipped", "neutral")
+        ]
+        failing = card.locator(".repo-jobs")
+        if bad:
+            assert failing.locator("a").all_inner_texts() == bad
+        else:
+            assert failing.count() == 0
+    page.close()
+
+
 @pytest.mark.parametrize("chart", ["chart-assessment", "chart-severity"])
 def test_charts_add_up_to_the_findings(browser: Browser, base_url: str, data: dict, chart: str) -> None:
     findings = [f for a in data["assessments"] for f in a["findings"]]

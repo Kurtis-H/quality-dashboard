@@ -14,7 +14,7 @@ ignore = ["S101"]
 testpaths = ["tests"]
 
 [tool.mypy]
-files = ["dashboard"]
+files = ["dashboard", "report"]
 strict = true
 
 [[tool.mypy.overrides]]
