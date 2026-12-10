@@ -115,10 +115,15 @@ def test_a_missing_report_is_skipped_with_a_warning(reports: Path) -> None:
     assert warnings == ["Tests: no report at nowhere/*.xml"]
 
 
-@pytest.mark.parametrize("line", ["junit Tests", "junit : x.xml", "coverage Lines: x.xml", "text Empty:"])
+@pytest.mark.parametrize("line", ["junit Tests", "junit : x.xml", "junit Tests:", "coverage Lines: x.xml"])
 def test_a_malformed_line_fails_loudly(line: str) -> None:
     with pytest.raises(ValueError):
         report.results(line)
+
+
+def test_an_empty_text_value_is_skipped_with_a_warning() -> None:
+    """A text value usually comes from a step output, which is empty if that step failed first."""
+    assert report.results("text Eval F1:\ntext Kept: 1") == ([("Kept", "1")], ["Eval F1: no value"])
 
 
 def test_blank_lines_and_comments_are_ignored(reports: Path) -> None:

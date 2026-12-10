@@ -11,10 +11,11 @@ library. RESULTS holds one line per result, `<kind> <label>: <what>`:
     text    Planted bugs caught: 6 of 6
 
 For a report kind, <what> is one or more space-separated paths or globs; for
-`text` it is the value itself. Each line becomes one notice on the job's check
-run, titled "result", with the message "<label>: <value>". A report that isn't
-there (a step failed before writing it) is skipped with a warning: the job's own
-result already says it failed, and a missing number is better than a wrong one.
+`text` it is the value itself, often a step output. Each line becomes one notice
+on the job's check run, titled "result", with the message "<label>: <value>".
+A report that isn't there, or an empty text value (a step failed before writing
+it), is skipped with a warning: the job's own result already says it failed, and
+a missing number is better than a wrong one.
 """
 
 from __future__ import annotations
@@ -132,10 +133,14 @@ def results(spec: str) -> tuple[list[tuple[str, str]], list[str]]:
         kind, _, rest = line.partition(" ")
         label, sep, what = rest.partition(":")
         label, what = label.strip(), what.strip()
-        if not sep or not label or not what:
+        if not sep or not label or (not what and kind != "text"):
             raise ValueError(f"expected '<kind> <label>: <what>', got {line!r}")
         if kind == "text":
-            out.append((label, what))
+            # Often a step output: empty when the step that sets it failed first.
+            if what:
+                out.append((label, what))
+            else:
+                warnings.append(f"{label}: no value")
             continue
         if kind not in READERS:
             raise ValueError(f"unknown kind {kind!r}; one of text, {', '.join(READERS)}")
