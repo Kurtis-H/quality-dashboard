@@ -6,7 +6,7 @@ inputs:
   results:
     description: >-
       One result per line, "<kind> <label>: <what>". Kinds: junit, trx, pit,
-      stryker and k6 take paths or globs; text takes the value itself.
+      stryker, k6, jest, gotest and flutter take paths or globs; text takes the value itself.
     required: true
 runs:
   using: composite

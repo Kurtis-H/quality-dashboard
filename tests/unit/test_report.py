@@ -158,3 +158,65 @@ def test_the_dashboard_reads_what_the_reporter_writes() -> None:
     assert report.TITLE == RESULT_TITLE
     runs = [{"url": "u", "annotations": [{"title": report.TITLE, "message": "Tests: 3 of 3 passed"}]}]
     assert result_notices(runs) == [{"label": "Tests", "value": "3 of 3 passed", "url": "u"}]
+
+
+def test_k6_reads_a_handle_summary_dump_too(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A script's handleSummary(data) dump nests each metric's numbers under "values"."""
+    data = {
+        "metrics": {
+            "http_reqs": {"type": "counter", "values": {"count": 300, "rate": 10}},
+            "http_req_failed": {"type": "rate", "values": {"rate": 0.01, "passes": 3, "fails": 297}},
+            "http_req_duration": {"type": "trend", "values": {"p(95)": 123.4}},
+        }
+    }
+    (tmp_path / "summary.json").write_text(json.dumps(data))
+    monkeypatch.chdir(tmp_path)
+    assert value("k6 Load: summary.json") == "300 requests, 1.00% failed, p95 123 ms"
+
+
+def test_jest_and_vitest_json(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / "jest.json").write_text(
+        json.dumps({"numPassedTests": 40, "numFailedTests": 1, "numPendingTests": 2, "numTodoTests": 1})
+    )
+    monkeypatch.chdir(tmp_path)
+    assert value("jest Unit tests: jest.json") == "40 of 41 passed, 1 failed, 3 skipped"
+
+
+GO_TEST = "\n".join(
+    json.dumps(e)
+    for e in [
+        {"Action": "start", "Package": "p"},
+        {"Action": "run", "Package": "p", "Test": "TestA"},
+        {"Action": "pass", "Package": "p", "Test": "TestA"},
+        {"Action": "run", "Package": "p", "Test": "TestB/sub"},
+        {"Action": "fail", "Package": "p", "Test": "TestB/sub"},
+        {"Action": "fail", "Package": "p", "Test": "TestB"},
+        {"Action": "skip", "Package": "q", "Test": "TestA"},  # same name, other package
+        {"Action": "pass", "Package": "p"},  # the package result, not a test
+    ]
+)
+
+
+def test_go_test_json_counts_each_tests_final_result(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / "go.json").write_text("not json: build output\n" + GO_TEST)
+    monkeypatch.chdir(tmp_path)
+    assert value("gotest Unit tests: go.json") == "1 of 3 passed, 2 failed, 1 skipped"
+
+
+FLUTTER = "\n".join(
+    json.dumps(e)
+    for e in [
+        {"type": "testStart", "test": {"id": 1, "name": "loading"}},
+        {"type": "testDone", "testID": 1, "result": "success", "hidden": True, "skipped": False},
+        {"type": "testDone", "testID": 2, "result": "success", "hidden": False, "skipped": False},
+        {"type": "testDone", "testID": 3, "result": "failure", "hidden": False, "skipped": False},
+        {"type": "testDone", "testID": 4, "result": "error", "hidden": False, "skipped": False},
+        {"type": "testDone", "testID": 5, "result": "success", "hidden": False, "skipped": True},
+    ]
+)
+
+
+def test_flutter_json_leaves_out_hidden_tests(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / "flutter.json").write_text(FLUTTER)
+    monkeypatch.chdir(tmp_path)
+    assert value("flutter Widget tests: flutter.json") == "1 of 3 passed, 2 failed, 1 skipped"
