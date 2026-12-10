@@ -15,14 +15,37 @@
           "status": "completed",
           "conclusion": "success",
           "url": "https://github.com/Kurtis-H/api-performance-lab/actions/runs/46043551134",
-          "updated_at": "2026-11-27T17:42:55Z"
+          "updated_at": "2026-11-27T17:42:55Z",
+          "check_suite_id": 0,
+          "jobs": [
+            {
+              "name": "Unit and API tests",
+              "status": "completed",
+              "conclusion": "success",
+              "url": "https://github.com/Kurtis-H/api-performance-lab/runs/11"
+            },
+            {
+              "name": "Load test (k6)",
+              "status": "completed",
+              "conclusion": "success",
+              "url": "https://github.com/Kurtis-H/api-performance-lab/runs/12"
+            },
+            {
+              "name": "Mutation testing",
+              "status": "completed",
+              "conclusion": "success",
+              "url": "https://github.com/Kurtis-H/api-performance-lab/runs/13"
+            }
+          ]
         },
         {
           "workflow": "CodeQL",
           "status": "completed",
           "conclusion": "success",
           "url": "https://github.com/Kurtis-H/api-performance-lab/actions/runs/46043551118",
-          "updated_at": "2026-11-27T17:41:04Z"
+          "updated_at": "2026-11-27T17:41:04Z",
+          "check_suite_id": 0,
+          "jobs": []
         }
       ],
       "flaky": {
@@ -30,7 +53,24 @@
         "tests": 52,
         "runs": 30,
         "url": "https://github.com/Kurtis-H/api-performance-lab/runs/2"
-      }
+      },
+      "results": [
+        {
+          "label": "Unit and API tests",
+          "value": "212 of 212 passed",
+          "url": "https://github.com/Kurtis-H/api-performance-lab/runs/11"
+        },
+        {
+          "label": "Load test (k6)",
+          "value": "4,210 requests, 0.00% failed, p95 84 ms",
+          "url": "https://github.com/Kurtis-H/api-performance-lab/runs/12"
+        },
+        {
+          "label": "Mutation score",
+          "value": "88% (183 of 208 mutants killed)",
+          "url": "https://github.com/Kurtis-H/api-performance-lab/runs/13"
+        }
+      ]
     },
     {
       "name": "booking-web",
@@ -46,14 +86,18 @@
           "status": "completed",
           "conclusion": "success",
           "url": "https://github.com/Kurtis-H/booking-web/actions/runs/46043560744",
-          "updated_at": "2026-11-27T17:40:50Z"
+          "updated_at": "2026-11-27T17:40:50Z",
+          "check_suite_id": 0,
+          "jobs": []
         },
         {
           "workflow": "CodeQL",
           "status": "completed",
           "conclusion": "success",
           "url": "https://github.com/Kurtis-H/booking-web/actions/runs/46043560754",
-          "updated_at": "2026-11-27T17:40:43Z"
+          "updated_at": "2026-11-27T17:40:43Z",
+          "check_suite_id": 0,
+          "jobs": []
         }
       ],
       "flaky": {
@@ -61,7 +105,8 @@
         "tests": 26,
         "runs": 4,
         "url": "https://github.com/Kurtis-H/booking-web/runs/2"
-      }
+      },
+      "results": []
     },
     {
       "name": "bug-hunt-lab",
@@ -77,17 +122,41 @@
           "status": "completed",
           "conclusion": "failure",
           "url": "https://github.com/Kurtis-H/bug-hunt-lab/actions/runs/46024555738",
-          "updated_at": "2026-11-27T15:29:21Z"
+          "updated_at": "2026-11-27T15:29:21Z",
+          "check_suite_id": 0,
+          "jobs": [
+            {
+              "name": "Build",
+              "status": "completed",
+              "conclusion": "success",
+              "url": "https://github.com/Kurtis-H/bug-hunt-lab/runs/21"
+            },
+            {
+              "name": "End-to-end tests",
+              "status": "completed",
+              "conclusion": "failure",
+              "url": "https://github.com/Kurtis-H/bug-hunt-lab/runs/22"
+            }
+          ]
         },
         {
           "workflow": "CodeQL",
           "status": "completed",
           "conclusion": "success",
           "url": "https://github.com/Kurtis-H/bug-hunt-lab/actions/runs/46024555741",
-          "updated_at": "2026-11-27T15:24:51Z"
+          "updated_at": "2026-11-27T15:24:51Z",
+          "check_suite_id": 0,
+          "jobs": []
         }
       ],
-      "flaky": null
+      "flaky": null,
+      "results": [
+        {
+          "label": "Tests",
+          "value": "40 of 42 passed, 2 failed",
+          "url": "https://github.com/Kurtis-H/bug-hunt-lab/runs/22"
+        }
+      ]
     },
     {
       "name": "quality-dashboard",
@@ -98,7 +167,8 @@
       "default_branch": "main",
       "status": "no runs",
       "workflows": [],
-      "flaky": null
+      "flaky": null,
+      "results": []
     }
   ],
   "assessments": [

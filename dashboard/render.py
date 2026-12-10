@@ -103,8 +103,12 @@ def summary(data: Data) -> str:
     if t["flaky_watched"]:
         found = "none flaky" if not t["flaky_tests"] else f"{t['flaky_tests']} flaky tests found"
         flaky = f" flaky-hunter watches the test runs of {t['flaky_watched']} repos: {found}."
+    jobs = ""
+    if t["jobs"]:
+        jobs = f" Their latest runs on main passed {t['jobs_passing']} of {t['jobs']} jobs"
+        jobs += f" and reported {t['results']} results." if t["results"] else "."
     return (
-        f"{ci}. {t['fixed']} of {t['findings']} findings are fixed and retested, "
+        f"{ci}.{jobs} {t['fixed']} of {t['findings']} findings are fixed and retested, "
         f"{t['accepted']} accepted with a reason, and {still_open}.{flaky}"
     )
 
@@ -267,20 +271,54 @@ def flaky_line(r: dict[str, Any]) -> str:
     return f'<p class="repo-flaky {tone}" data-flaky="{int(f["flaky"])}">{link(f["url"], text)}</p>'
 
 
+def results_list(r: dict[str, Any]) -> str:
+    """The numbers the repo's jobs reported: tests passed, mutation score, load, evals."""
+    items = "".join(
+        f'<li data-result="{escape(x["label"])}">'
+        f'<span class="res-label">{escape(x["label"])}</span>'
+        f'<span class="res-value">{link(x["url"], x["value"])}</span></li>'
+        for x in r.get("results") or []
+    )
+    return f'<ul class="repo-results" aria-label="Results">{items}</ul>' if items else ""
+
+
+def job_ok(j: dict[str, Any]) -> bool:
+    return bool(j["status"] == "completed" and (j["conclusion"] or "") in RUN_STATES)
+
+
+def failing_jobs(r: dict[str, Any]) -> str:
+    """Name the jobs that failed, so a red repo says what broke without a click."""
+    bad = [
+        j for w in r["workflows"] for j in w.get("jobs") or [] if j["status"] == "completed" and not job_ok(j)
+    ]
+    if not bad:
+        return ""
+    names = ", ".join(link(j["url"], j["name"]) for j in bad)
+    return f'<p class="repo-jobs bad" data-failing-jobs="{len(bad)}">Failing: {names}</p>'
+
+
+def workflow_pill(w: dict[str, Any]) -> str:
+    state = RUN_STATES.get(w["conclusion"] or "", "bad" if w["status"] == "completed" else "busy")
+    jobs = w.get("jobs") or []
+    text = w["workflow"]
+    if len(jobs) > 1:
+        text += f" · {sum(job_ok(j) for j in jobs)}/{len(jobs)} jobs"
+    return f"<li>{link(w['url'], text, 'wf ' + state)}</li>"
+
+
 def repos_panel(data: Data) -> str:
     cards = []
     for r in data["repos"]:
         kind, label = CI_STATES[r["status"]]
-        dots = "".join(
-            f"<li>{link(w['url'], w['workflow'], 'wf ' + RUN_STATES.get(w['conclusion'] or '', 'bad' if w['status'] == 'completed' else 'busy'))}</li>"
-            for w in r["workflows"]
-        )
+        dots = "".join(workflow_pill(w) for w in r["workflows"])
         cards.append(
             f'<li class="repo {kind}" data-tile="{escape(r["name"])}" data-status="{escape(r["status"])}">'
             f'<div class="repo-top">{link(r["url"], r["name"], "repo-name")}'
             f'<span class="pill {kind}">{icon(kind)}{escape(label)}</span></div>'
             f'<p class="repo-group">{escape(r["group"])}</p>'
             f'<p class="repo-desc">{escape(r["description"])}</p>'
+            f"{results_list(r)}"
+            f"{failing_jobs(r)}"
             f"{flaky_line(r)}"
             f'<div class="repo-foot"><ul class="wfs" aria-label="Workflows">{dots}</ul>'
             f'<span class="repo-push">Pushed {when(r["pushed_at"])}</span></div></li>'
@@ -288,7 +326,7 @@ def repos_panel(data: Data) -> str:
     return (
         '<section class="panel" aria-labelledby="repos"><header class="panel-head">'
         '<h2 id="repos">Repositories</h2>'
-        "<p>Each link under a repo is one of its GitHub Actions workflows (tests, scans, builds, screenshots) and opens that workflow's latest run on main. One failing workflow marks the repo failing.</p>"
+        "<p>Under each repo are the numbers its jobs reported on their latest run on main (tests passed, mutation score, load and eval results), each linking to the job that measured it. Each link at the bottom is one of its GitHub Actions workflows, with how many of its jobs passed, and opens that workflow's latest run. One failing workflow marks the repo failing.</p>"
         f'</header><ul class="repos" role="list">{"".join(cards)}</ul></section>'
     )
 

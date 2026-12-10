@@ -37,6 +37,9 @@ def test_rollup(runs: list[Run], expected: str) -> None:
 REGISTER = 'Finding(id="A-01", title="t", severity="Medium", status="fixed", fixed_in="app#1")'
 
 
+NOTED = ("flaky-hunter", "order-events", "venue-service")  # repos whose test job left notices
+
+
 def fake_github(request: httpx.Request) -> httpx.Response:
     path = request.url.path
     parts = path.strip("/").split("/")
@@ -76,6 +79,7 @@ def fake_github(request: httpx.Request) -> httpx.Response:
                         "html_url": f"https://github.com/Kurtis-H/{repo}/actions/runs/9",
                         "updated_at": "2026-11-27T12:00:00Z",
                         "head_sha": f"sha-{repo}",
+                        "check_suite_id": 77,
                     }
                 ]
             },
@@ -83,12 +87,37 @@ def fake_github(request: httpx.Request) -> httpx.Response:
     if "/commits/" in path and path.endswith("/check-runs"):
         assert parts[-2] == f"sha-{repo}", "should ask about the newest run's commit"
         base = f"https://github.com/Kurtis-H/{repo}/runs"
-        runs = [{"id": 1, "html_url": f"{base}/1", "output": {"annotations_count": 0}}]
-        if repo in ("flaky-hunter", "order-events"):
-            runs.append({"id": 2, "html_url": f"{base}/2", "output": {"annotations_count": 2}})
+
+        def check(id_: int, name: str, notes: int, suite: int = 77, conclusion: str = "success") -> dict:
+            return {
+                "id": id_,
+                "name": name,
+                "status": "completed",
+                "conclusion": conclusion,
+                "html_url": f"{base}/{id_}",
+                "check_suite": {"id": suite},
+                "output": {"annotations_count": notes},
+            }
+
+        failed = "failure" if repo == "bug-hunt-lab" else "success"
+        runs = [check(1, "Lint", 0), check(2, "Tests", 2 if repo in NOTED else 0, conclusion=failed)]
+        if repo == "venue-service":
+            # Another workflow's older run on the same commit: not the latest, so not read.
+            runs.append(check(3, "Old tests", 1, suite=5))
         return httpx.Response(200, json={"check_runs": runs})
     if path.endswith("/annotations"):
-        assert parts[-2] == "2", "should open only check runs that have annotations"
+        assert parts[-2] == "2", "should open only the latest runs' check runs that have annotations"
+        if repo == "venue-service":
+            return httpx.Response(
+                200,
+                json=[
+                    {"title": "result", "message": "Tests: 410 of 412 passed, 2 failed"},
+                    {"title": "result", "message": "Mutation score: 87% (182 of 209 mutants killed)"},
+                    {"title": "result", "message": "Tests: 1 of 1 passed"},  # repeated label: first wins
+                    {"title": "result", "message": "no separator"},
+                    {"title": "Some other tool", "message": "Coverage: 100%"},
+                ],
+            )
         msg = (
             "2 flaky of 52 tests over 30 runs"
             if repo == "flaky-hunter"
@@ -156,6 +185,9 @@ def test_totals(data: dict) -> None:
         "open": 0,
         "flaky_watched": 2,
         "flaky_tests": 2,
+        "jobs": 2 * n,
+        "jobs_passing": 2 * n - 1,
+        "results": 2,
     }
 
 
@@ -228,3 +260,31 @@ def test_reads_flaky_hunters_notice_where_a_repo_runs_it(data: dict) -> None:
     assert by_name["venue-service"]["flaky"] is None  # doesn't run it: nothing shown, not "0"
     t = totals(data)
     assert (t["flaky_watched"], t["flaky_tests"]) == (2, 2)
+
+
+def test_lists_each_workflows_jobs_from_its_latest_run(data: dict) -> None:
+    by_name = {r["name"]: r for r in data["repos"]}
+    (ci,) = by_name["venue-service"]["workflows"]
+    assert [j["name"] for j in ci["jobs"]] == ["Lint", "Tests"]  # not "Old tests"
+    (ci,) = by_name["bug-hunt-lab"]["workflows"]
+    assert [j["conclusion"] for j in ci["jobs"]] == ["success", "failure"]
+    t = totals(data)
+    assert (t["jobs"], t["jobs_passing"]) == (2 * t["repos"], 2 * t["repos"] - 1)
+
+
+def test_reads_the_result_notices_a_repo_reports(data: dict) -> None:
+    by_name = {r["name"]: r for r in data["repos"]}
+    assert by_name["venue-service"]["results"] == [
+        {
+            "label": "Tests",
+            "value": "410 of 412 passed, 2 failed",
+            "url": "https://github.com/Kurtis-H/venue-service/runs/2",
+        },
+        {
+            "label": "Mutation score",
+            "value": "87% (182 of 209 mutants killed)",
+            "url": "https://github.com/Kurtis-H/venue-service/runs/2",
+        },
+    ]
+    assert by_name["order-events"]["results"] == []  # only flaky-hunter's notice, no results
+    assert totals(data)["results"] == 2

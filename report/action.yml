@@ -1,0 +1,18 @@
+name: Report results to the quality dashboard
+description: >-
+  Reads a job's test, mutation and load reports and leaves each number as a
+  "result" notice on the job, where the quality dashboard picks it up.
+inputs:
+  results:
+    description: >-
+      One result per line, "<kind> <label>: <what>". Kinds: junit, trx, pit,
+      stryker and k6 take paths or globs; text takes the value itself.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Report results
+      shell: bash
+      env:
+        RESULTS: ${{ inputs.results }}
+      run: python3 "$GITHUB_ACTION_PATH/report.py"
