@@ -126,6 +126,13 @@ def test_an_empty_text_value_is_skipped_with_a_warning() -> None:
     assert report.results("text Eval F1:\ntext Kept: 1") == ([("Kept", "1")], ["Eval F1: no value"])
 
 
+def test_a_label_can_hold_a_colon() -> None:
+    assert report.results("text Unit tests (node:test): 30 of 30 passed") == (
+        [("Unit tests (node:test)", "30 of 30 passed")],
+        [],
+    )
+
+
 def test_blank_lines_and_comments_are_ignored(reports: Path) -> None:
     found, _ = report.results("\n# tests\n  text A: 1\n\n")
     assert found == [("A", "1")]
