@@ -63,7 +63,8 @@ def fake_github(request: httpx.Request) -> httpx.Response:
         )
     if "/actions/workflows/" in path:
         assert request.url.params["branch"] == "main"
-        assert request.url.params["status"] == "completed"
+        # No status filter: GitHub's filtered list lags (see latest_runs).
+        assert "status" not in request.url.params
         wf = parts[-2]
         if wf == "4":  # runs on tags only: none on main
             return httpx.Response(200, json={"workflow_runs": []})
@@ -73,6 +74,15 @@ def fake_github(request: httpx.Request) -> httpx.Response:
             200,
             json={
                 "workflow_runs": [
+                    # The newest run is still going: the newest completed one is used.
+                    {
+                        "status": "in_progress",
+                        "conclusion": None,
+                        "html_url": f"https://github.com/Kurtis-H/{repo}/actions/runs/10",
+                        "updated_at": "2026-11-28T12:00:00Z",
+                        "head_sha": "sha-still-running",
+                        "check_suite_id": 78,
+                    },
                     {
                         "status": "completed",
                         "conclusion": conclusion,
@@ -80,7 +90,7 @@ def fake_github(request: httpx.Request) -> httpx.Response:
                         "updated_at": "2026-11-27T12:00:00Z",
                         "head_sha": f"sha-{repo}",
                         "check_suite_id": 77,
-                    }
+                    },
                 ]
             },
         )
