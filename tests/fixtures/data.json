@@ -69,6 +69,16 @@
           "label": "Mutation score",
           "value": "88% (183 of 208 mutants killed)",
           "url": "https://github.com/Kurtis-H/api-performance-lab/runs/13"
+        },
+        {
+          "label": "Karate",
+          "value": "9 of 9 passed",
+          "url": "https://github.com/Kurtis-H/api-performance-lab/runs/11"
+        },
+        {
+          "label": "Robot Framework",
+          "value": "7 of 7 passed",
+          "url": "https://github.com/Kurtis-H/api-performance-lab/runs/11"
         }
       ]
     },

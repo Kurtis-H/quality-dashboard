@@ -133,11 +133,12 @@ main { max-width: 1440px; margin: 0 auto; padding: 20px 24px 8px; }
 .repo-flaky a { color: inherit; }
 .repo-flaky.ok { color: var(--good-text); }
 .repo-flaky.warn { color: var(--bad-text); font-weight: 600; }
-.repo-results { list-style: none; margin: 4px 0 8px; padding: 8px 0 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: max-content 1fr; column-gap: 12px; row-gap: 3px; font-size: 13px; }
+.repo-results { list-style: none; margin: 4px 0 8px; padding: 8px 0 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: max-content 1fr; column-gap: 12px; row-gap: 0; font-size: 13px; }
 .repo-results li { display: contents; }
-.res-label { color: var(--muted); }
+.res-label { color: var(--muted); line-height: 24px; }
 .res-value { color: var(--ink); font-variant-numeric: tabular-nums; }
-.res-value a { color: inherit; }
+/* Each value is a link: 24px tall rows keep them big enough to tap (WCAG 2.5.8). */
+.res-value a { color: inherit; display: inline-block; min-height: 24px; line-height: 24px; }
 .repo-jobs { font-size: 13px; margin: 0 0 8px; }
 .repo-jobs.bad { color: var(--bad-text); font-weight: 600; }
 .repo-jobs a { color: inherit; }
