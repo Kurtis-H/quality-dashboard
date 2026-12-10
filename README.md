@@ -38,7 +38,7 @@ A repo's CI reports its numbers with the [`report`](report/action.yml) action, o
             text Planted bugs caught: 6 of 6
 ```
 
-Each line is `<kind> <label>: <what>`. It reads JUnit XML (Maven, TestNG, pytest, Schemathesis), .NET TRX, PIT and Stryker mutation reports, and k6's `--summary-export`, or takes a `text` value as it is. Each becomes a notice on the job, titled `result`, such as "Unit and API tests: 212 of 212 passed", and a row in the job's summary. The dashboard reads the notices from each workflow's latest run on main, so a number is always from the run it links to. A report that's missing (an earlier step failed) is skipped with a warning rather than shown as zero. The reporter uses only Python's standard library, so it adds nothing to install.
+Each line is `<kind> <label>: <what>`. It reads JUnit XML (Maven, TestNG, pytest, Playwright, Newman, Schemathesis), .NET TRX, Jest or Vitest JSON, `go test -json`, Flutter's JSON reporter, PIT and Stryker mutation reports, and k6 summaries (`--summary-export` or a handleSummary dump), or takes a `text` value as it is. Each becomes a notice on the job, titled `result`, such as "Unit and API tests: 212 of 212 passed", and a row in the job's summary. The dashboard reads the notices from each workflow's latest run on main, so a number is always from the run it links to. A report that's missing (an earlier step failed) is skipped with a warning rather than shown as zero. The reporter uses only Python's standard library, so it adds nothing to install.
 
 ## Layout
 
